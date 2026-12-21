@@ -308,27 +308,44 @@ function M.update(car, road_borders, traffic)
 end
 
 function M.assess_damage(car, road_borders, traffic)
-  
+
+    -- Check road borders
     for _, border in ipairs(road_borders) do
+
         if Geometry.polys_intersect(
-            car.polygon,
-            border
-        ) then
-          return true
-        end
+        car.polygon,
+        border
+    ) then
+        return true
     end
 
-    for _, other in ipairs(traffic) do
-        if other.polygon
-            and Geometry.polys_intersect(
-                car.polygon,
-                other.polygon
-            ) then
-            return true
-        end
+end
+
+-- Check traffic
+for _, other in ipairs(traffic) do
+
+    if other.polygon then
+
+        print("BEFORE POLYS_INTERSECT")
+
+        local collision =
+        Geometry.polys_intersect(
+        car.polygon,
+        other.polygon
+    )
+
+    print("AFTER POLYS_INTERSECT")
+    print("TRAFFIC COLLISION:", collision)
+
+    if collision then
+        return true
     end
 
-    return false
+end
+
+end
+
+return false
 end
 
 

@@ -6,12 +6,12 @@ function init(self)
 
 	self.road = Road.new(480, 540, 3) 
 
-	print("SIM ROAD")
-	print("X:", self.road.x)
-	print("WIDTH:", self.road.width)
-	print("LANES:", self.road.lane_count)
-	print("LEFT:", self.road.left)
-	print("RIGHT:", self.road.right)
+	-- print("SIM ROAD")
+	-- print("X:", self.road.x)
+	-- print("WIDTH:", self.road.width)
+	-- print("LANES:", self.road.lane_count)
+	-- print("LEFT:", self.road.left)
+	-- print("RIGHT:", self.road.right)
 
 	self.player = Car.new(Road.get_lane_center(	self.road, 1),
 		300,
@@ -20,28 +20,7 @@ function init(self)
 		"KEYS"
 	)
 
-	print("=== PLAYER CREATED ===") 
 
-	print(
-	"PLAYER:",
-	self.player.x,
-	self.player.y
-)
-
-print(
-"PLAYER CONTROL:",
-self.player.controls.type
-)
-
-print(
-"PLAYER SENSOR:",
-self.player.sensor ~= nil
-)
-
-print(
-"PLAYER BRAIN:",
-self.player.brain ~= nil
-)
 ---- ======== Test for player sensing traffic =======
 for i, reading in ipairs(
 self.player.sensor.readings
@@ -73,7 +52,7 @@ end
 --======= End of sensing traffic test =====
 	self.traffic = {
 		Car.new(Road.get_lane_center(self.road, 1),
-			450,
+			400,
 			30,
 			50,
 			"DUMMY",
@@ -136,7 +115,9 @@ function update(self, dt)
 		i,
 		"POSITION X Y:",
 		traffic_car.x,
-		traffic_car.y
+		traffic_car.y,
+		"DAMAGE:",
+		traffic_car.damaged
 		)
 	
 	end
@@ -154,18 +135,91 @@ print(
 self.player.x,
 self.player.y
 )
+	-- ------------------------------------------------------------
+	self.player.controls.forward = true
+
+	-- Store damage state before updating
+	local was_damaged = self.player.damaged
+
+	-- Update player
 	Car.update(
-		self.player,
-		self.road.borders,
-		self.traffic
+	self.player,
+	self.road.borders,
+	self.traffic
 	)
 
-	print("=== PLAYER UPDATED ===")
+	-- Detect transition from undamaged to damaged
+	if not was_damaged and self.player.damaged then
 
+	local traffic_car = self.traffic[1]
+
+	print("================================")
+	print("=== COLLISION EVENT DETECTED ===")
+
+	print(
+	"PLAYER POSITION:",
+	self.player.x,
+	self.player.y
+	)
+
+	print(
+	"TRAFFIC POSITION:",
+	traffic_car.x,
+	traffic_car.y
+	)
+
+	print(
+	"X SEPARATION:",
+	math.abs(traffic_car.x - self.player.x)
+	)
+
+	print(
+	"Y SEPARATION:",
+	math.abs(traffic_car.y - self.player.y)
+	)
+
+	print("PREVIOUS DAMAGE:", was_damaged)
+	print("CURRENT DAMAGE:", self.player.damaged)
+
+	print("================================")
+
+	end
+	-- -----------------------------------------------------------
+	-- ----------------------------------------------------
+	local traffic_car = self.traffic[1]
+
+	local dx = traffic_car.x - self.player.x
+	local dy = traffic_car.y - self.player.y
+
+	print("=== COLLISION DISTANCE TEST ===")
+
+	print(
+	"PLAYER POSITION:",
+	self.player.x,
+	self.player.y
+	)
+
+	print(
+	"TRAFFIC POSITION:",
+	traffic_car.x,
+	traffic_car.y
+	)
+
+	print("X SEPARATION:", math.abs(dx))
+	print("Y SEPARATION:", math.abs(dy))
+	print("PLAYER DAMAGE:", self.player.damaged)
+
+	
+	
+	
+	-- ----------------------------------------------------
+	print("=== PLAYER UPDATED ===")
+	
+	print("PLAYER UPDATE:", self.player.x, self.player.y, "DAMAGE:", self.player.damaged)
 	print(
 	"PLAYER HAS SENSOR:",
 	self.player.sensor ~= nil
-)
+	)
 
 print(
 "PLAYER RAY COUNT:",
