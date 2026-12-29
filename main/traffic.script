@@ -9,14 +9,17 @@ function init(self)
 	print(
 	"TRAFFIC VISUAL INITIALIZED:",
 	go.get_id()
-)
+	)
 
 -- Set traffic sprite color
-go.set(
-"#sprite",
-"tint",
-vmath.vector4(1, 0, 0, 1)
-)
+	self.normal_tint = 	vmath.vector4(1, 0, 0, 1)
+
+	go.set(
+	"#sprite",
+	"tint",
+	self.normal_tint
+	)
+
 
 end
 
@@ -40,7 +43,27 @@ vmath.quat_rotation_z(-message.angle)
 )
 
 -- Store damage state
-self.damaged = message.damaged
+if self.damaged ~= message.damaged then
+
+	self.damaged = message.damaged
+
+	update_damage_visual(self)
+
+	print(
+	"TRAFFIC DAMAGE VISUAL:",
+	go.get_id(),
+	self.damaged
+	)
+
+end
+
+
+
+
+
+
+
+
 
 -- Confirm first successful synchronization
 if not self.received_state then
