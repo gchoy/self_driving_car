@@ -150,43 +150,110 @@ function M.update(sensor, road_borders, traffic)
 	end
 end
 
-function M.draw(sensor)
-	for i, ray
-	in ipairs(sensor.rays) do
+local function draw_line(start_point, end_point, color)
 
-		local endpoint = ray[2]
-
-		if sensor.readings[i] then
-			endpoint =
-			sensor.readings[i]
-		end
-
-		msg.post(
-		"@render:",
-		"draw_line",
-		{
-			start_point =
-			vmath.vector3(
-			ray[1].x,
-			ray[1].y,
-			1
-		),
-
-		end_point =
-		vmath.vector3(
-		endpoint.x,
-		endpoint.y,
+	msg.post(
+	"@render:",
+	"draw_line",
+	{
+		start_point = vmath.vector3(
+		start_point.x,
+		start_point.y,
 		1
 	),
 
-	color =
-	vmath.vector4(
-	1, 1, 0, 1
-)
+	end_point = vmath.vector3(
+	end_point.x,
+	end_point.y,
+	1
+),
+
+color = color
 }
 )
-end
+
 end
 
+
+
+function M.draw(sensor)
+
+	local yellow = vmath.vector4(1, 1, 0, 1)
+	local gray = vmath.vector4(0.3, 0.3, 0.3, 1)
+
+	for i, ray in ipairs(sensor.rays) do
+
+		local start_point = ray[1]
+		local finish_point = ray[2]
+
+		local reading = sensor.readings[i]
+
+		local endpoint = reading or finish_point
+
+		--------------------------------------------------
+		-- Draw unobstructed portion
+		--------------------------------------------------
+
+		draw_line(
+		start_point,
+		endpoint,
+		yellow
+	)
+
+	--------------------------------------------------
+	-- Draw remaining portion after intersection
+	--------------------------------------------------
+
+
+	if reading then
+
+		draw_line(
+		reading,
+		finish_point,
+		gray
+	)
+
+	local marker_size = 3
+
+	local white = vmath.vector4(1, 1, 1, 1)
+
+	-- Horizontal marker
+	draw_line(
+	{
+		x = reading.x - marker_size,
+		y = reading.y
+	},
+	{
+		x = reading.x + marker_size,
+		y = reading.y
+	},
+	white
+	)
+
+	-- Vertical marker
+	draw_line(
+	{
+	x = reading.x,
+	y = reading.y - marker_size
+	},
+	{
+	x = reading.x,
+	y = reading.y + marker_size
+	},
+	white
+	)
+
+	end
+
+
+
+
+
+
+
+
+end
+
+end
 
 return M

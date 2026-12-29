@@ -216,6 +216,9 @@ PLAYER_VISUAL_URL
 if DEBUG_DRAW_SENSORS and self.player.sensor then
 
 	Sensor.draw(self.player.sensor)
+	local sensor = self.player.sensor
+
+	
 
 end
 
@@ -225,7 +228,7 @@ end
 
 if not was_damaged and self.player.damaged then
 
-local traffic_car = self.traffic[1]
+local traffic_car = self.traffic[2]
 
 print("================================")
 print("=== COLLISION EVENT DETECTED ===")
