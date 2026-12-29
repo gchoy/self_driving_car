@@ -1,8 +1,10 @@
 local Road = require "scripts.road"
 local Car = require "scripts.car"
+local Sensor = require "scripts.sensors"
 
 local PLAYER_VISUAL_URL = "/car#car"
 local TRAFFIC_FACTORY_URL = "/traffic#factory"
+local DEBUG_DRAW_SENSORS = true
 
 
 --------------------------------------------------
@@ -207,7 +209,15 @@ sync_car_visual(
 self.player,
 PLAYER_VISUAL_URL
 )
+--------------------------------------------------
+-- Draw player sensors
+--------------------------------------------------
 
+if DEBUG_DRAW_SENSORS and self.player.sensor then
+
+	Sensor.draw(self.player.sensor)
+
+end
 
 --------------------------------------------------
 -- 6. Detect collision event
