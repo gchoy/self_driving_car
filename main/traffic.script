@@ -1,37 +1,61 @@
-local Car = require "scripts.car"
-local TrafficManager = require "scripts.traffic_manager"
+local MSG_SYNC_STATE = hash("sync_state")
+
 
 function init(self)
 
-	print("TRAFFIC SCRIPT INITIALIZED")
-	local p = go.get_position()
+	self.damaged = false
+	self.received_state = false
 
-	self.car = Car.new( p.x, p.y, 30, 50, "DUMMY",2)
-	TrafficManager.add(self.car)
-	print("REGISTERED TRAFFIC CAR")
-	local traffic = TrafficManager.get_all()
+	print(
+	"TRAFFIC VISUAL INITIALIZED:",
+	go.get_id()
+)
 
-	print("TRAFFIC COUNT:", #traffic)
-	
-	go.set("/traffic#sprite", "tint", vmath.vector4(1, 0, 0, 1))
-	
-end
+-- Set traffic sprite color
+go.set(
+"#sprite",
+"tint",
+vmath.vector4(1, 0, 0, 1)
+)
 
-function update(self, dt)
-	Car.move(self.car)
-
-	self.car.polygon = Car.create_polygon(self.car)
-	
-
-	
-
-	
-	go.set_position(vmath.vector3(self.car.x, self.car.y,0))
-	go.set_rotation(vmath.quat_rotation_z(-self.car.angle))
 end
 
 
 function on_message(self, message_id, message, sender)
-	
+
+if message_id == MSG_SYNC_STATE then
+
+-- Preserve existing Z coordinate
+local position = go.get_position()
+
+position.x = message.x
+position.y = message.y
+
+-- Synchronize position
+go.set_position(position)
+
+-- Synchronize rotation
+go.set_rotation(
+vmath.quat_rotation_z(-message.angle)
+)
+
+-- Store damage state
+self.damaged = message.damaged
+
+-- Confirm first successful synchronization
+if not self.received_state then
+
+print(
+"FIRST TRAFFIC VISUAL SYNC:",
+go.get_id(),
+message.x,
+message.y
+)
+
+self.received_state = true
+
 end
 
+end
+
+end

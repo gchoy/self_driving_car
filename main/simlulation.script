@@ -1,271 +1,258 @@
 local Road = require "scripts.road"
 local Car = require "scripts.car"
 
-function init(self)
-	math.randomseed(os.time())
-
-	self.road = Road.new(480, 540, 3) 
-
-	-- print("SIM ROAD")
-	-- print("X:", self.road.x)
-	-- print("WIDTH:", self.road.width)
-	-- print("LANES:", self.road.lane_count)
-	-- print("LEFT:", self.road.left)
-	-- print("RIGHT:", self.road.right)
-
-	self.player = Car.new(Road.get_lane_center(	self.road, 1),
-		300,
-		30,
-		50,
-		"KEYS"
-	)
+local PLAYER_VISUAL_URL = "/car#car"
+local TRAFFIC_FACTORY_URL = "/traffic#factory"
 
 
----- ======== Test for player sensing traffic =======
-for i, reading in ipairs(
-self.player.sensor.readings
-) do
+--------------------------------------------------
+-- Synchronize logical and visual car
+--------------------------------------------------
 
-if reading then
+local function sync_car_visual(car, visual_url)
 
-	print(
-	"PLAYER SENSOR",
-	i,
-	"DETECTED",
-	reading.x,
-	reading.y,
-	"OFFSET",
-	reading.offset
+	msg.post(visual_url, "sync_state", {
+
+		x = car.x,
+		y = car.y,
+		angle = car.angle,
+		damaged = car.damaged
+
+	})
+
+end
+
+
+--------------------------------------------------
+-- Spawn visual traffic
+--------------------------------------------------
+
+local function spawn_traffic_visual(car)
+
+	local position = vmath.vector3(
+	car.x,
+	car.y,
+	0
 )
 
-else
+local rotation =
+vmath.quat_rotation_z(-car.angle)
+
+local visual_id = factory.create(
+TRAFFIC_FACTORY_URL,
+position,
+rotation
+)
 
 print(
-"PLAYER SENSOR",
-i,
-"NO DETECTION"
+"TRAFFIC VISUAL SPAWNED:",
+visual_id
+)
+
+return visual_id
+
+end
+
+
+--------------------------------------------------
+-- Initialize simulation
+--------------------------------------------------
+
+function init(self)
+
+math.randomseed(os.time())
+
+-- Create logical road
+self.road = Road.new(
+480,
+540,
+3
+)
+
+-- Create logical player
+self.player = Car.new(
+Road.get_lane_center(self.road, 1),
+300,
+30,
+50,
+"KEYS"
+)
+
+-- Create logical traffic
+self.traffic = {
+
+	-- Left lane
+	Car.new(
+	Road.get_lane_center(self.road, 0),
+	350,
+	30,
+	50,
+	"DUMMY",
+	2
+	),
+
+	-- Center Lane
+	Car.new(
+	Road.get_lane_center(self.road, 1),
+	400,
+	30,
+	50,
+	"DUMMY",
+	2
+	),
+	-- Right lane
+	Car.new(
+	Road.get_lane_center(self.road, 2),
+	450,
+	30,
+	50,
+	"DUMMY",
+	2
+	)
+
+}
+
+-- Create visual traffic references
+self.traffic_visuals = {}
+
+-- Spawn corresponding visual traffic
+for i, traffic_car in ipairs(self.traffic) do
+
+self.traffic_visuals[i] =
+spawn_traffic_visual(traffic_car)
+
+end
+
+print(
+"LOGICAL TRAFFIC COUNT:",
+#self.traffic
+)
+
+print(
+"VISUAL TRAFFIC COUNT:",
+#self.traffic_visuals
+)
+
+-- Synchronize initial player position
+sync_car_visual(
+self.player,
+PLAYER_VISUAL_URL
 )
 
 end
 
-end
---======= End of sensing traffic test =====
-	self.traffic = {
-		Car.new(Road.get_lane_center(self.road, 1),
-			400,
-			30,
-			50,
-			"DUMMY",
-			2
-		)
-	}
-	print("PLAYER DAMAGE:", self.player.damaged)
-	print("=== ============= ===")
-	print("=== TRAFFIC CREATED ===")
 
-	print(
-	"TRAFFIC COUNT:",
-	#self.traffic
+--------------------------------------------------
+-- Update simulation
+--------------------------------------------------
+
+function update(self, dt)
+
+--------------------------------------------------
+-- 1. Update traffic
+--------------------------------------------------
+
+for i, traffic_car in ipairs(self.traffic) do
+
+Car.update(
+traffic_car,
+self.road.borders,
+{}
+)
+
+local visual_url = msg.url(
+nil,
+self.traffic_visuals[i],
+"traffic"
+)
+
+sync_car_visual(
+traffic_car,
+visual_url
+)
+
+end
+
+
+--------------------------------------------------
+-- 2. Force player movement for testing
+--------------------------------------------------
+
+self.player.controls.forward = true
+
+
+--------------------------------------------------
+-- 3. Store previous damage state
+--------------------------------------------------
+
+local was_damaged = self.player.damaged
+
+
+--------------------------------------------------
+-- 4. Update logical player
+--------------------------------------------------
+
+Car.update(
+self.player,
+self.road.borders,
+self.traffic
+)
+
+
+--------------------------------------------------
+-- 5. Synchronize visual player
+--------------------------------------------------
+
+sync_car_visual(
+self.player,
+PLAYER_VISUAL_URL
+)
+
+
+--------------------------------------------------
+-- 6. Detect collision event
+--------------------------------------------------
+
+if not was_damaged and self.player.damaged then
+
+local traffic_car = self.traffic[1]
+
+print("================================")
+print("=== COLLISION EVENT DETECTED ===")
+
+print(
+"PLAYER POSITION:",
+self.player.x,
+self.player.y
 )
 
 print(
 "TRAFFIC POSITION:",
-self.traffic[1].x,
-self.traffic[1].y
+traffic_car.x,
+traffic_car.y
 )
 
 print(
-"TRAFFIC CONTROL:",
-self.traffic[1].controls.type
+"X SEPARATION:",
+math.abs(
+traffic_car.x - self.player.x
+)
 )
 
 print(
-"TRAFFIC SPEED:",
-self.traffic[1].speed
+"Y SEPARATION:",
+math.abs(
+traffic_car.y - self.player.y
+)
 )
 
-print(
-"TRAFFIC POLYGON:",
-self.traffic[1].polygon
-)
+print("PREVIOUS DAMAGE:", was_damaged)
+print("CURRENT DAMAGE:", self.player.damaged)
 
-	print("=== SIMULATION INITIALIZED ===")
+print("================================")
+
 end
 
-
-function update(self, dt)
-
-	if self.traffic[1] then
-		print(
-		"TRAFFIC BEFORE:",
-		self.traffic[1].x,
-		self.traffic[1].y,
-		"SPEED:",
-		self.traffic[1].speed
-	)
-	for i, traffic_car in ipairs(self.traffic) do
-
-		Car.update(
-			traffic_car,
-			self.road.borders,
-			{}
-		)
-		print(
-		"TRAFFIC",
-		i,
-		"POSITION X Y:",
-		traffic_car.x,
-		traffic_car.y,
-		"DAMAGE:",
-		traffic_car.damaged
-		)
-	
-	end
-
-	print(
-	"TRAFFIC AFTER:",
-	self.traffic[1].x,
-	self.traffic[1].y,
-	"SPEED:",
-	self.traffic[1].speed
-)
-
-print(
-"PLAYER X Y POSITION:",
-self.player.x,
-self.player.y
-)
-	-- ------------------------------------------------------------
-	self.player.controls.forward = true
-
-	-- Store damage state before updating
-	local was_damaged = self.player.damaged
-
-	-- Update player
-	Car.update(
-	self.player,
-	self.road.borders,
-	self.traffic
-	)
-
-	-- Detect transition from undamaged to damaged
-	if not was_damaged and self.player.damaged then
-
-	local traffic_car = self.traffic[1]
-
-	print("================================")
-	print("=== COLLISION EVENT DETECTED ===")
-
-	print(
-	"PLAYER POSITION:",
-	self.player.x,
-	self.player.y
-	)
-
-	print(
-	"TRAFFIC POSITION:",
-	traffic_car.x,
-	traffic_car.y
-	)
-
-	print(
-	"X SEPARATION:",
-	math.abs(traffic_car.x - self.player.x)
-	)
-
-	print(
-	"Y SEPARATION:",
-	math.abs(traffic_car.y - self.player.y)
-	)
-
-	print("PREVIOUS DAMAGE:", was_damaged)
-	print("CURRENT DAMAGE:", self.player.damaged)
-
-	print("================================")
-
-	end
-	-- -----------------------------------------------------------
-	-- ----------------------------------------------------
-	local traffic_car = self.traffic[1]
-
-	local dx = traffic_car.x - self.player.x
-	local dy = traffic_car.y - self.player.y
-
-	print("=== COLLISION DISTANCE TEST ===")
-
-	print(
-	"PLAYER POSITION:",
-	self.player.x,
-	self.player.y
-	)
-
-	print(
-	"TRAFFIC POSITION:",
-	traffic_car.x,
-	traffic_car.y
-	)
-
-	print("X SEPARATION:", math.abs(dx))
-	print("Y SEPARATION:", math.abs(dy))
-	print("PLAYER DAMAGE:", self.player.damaged)
-
-	
-	
-	
-	-- ----------------------------------------------------
-	print("=== PLAYER UPDATED ===")
-	
-	print("PLAYER UPDATE:", self.player.x, self.player.y, "DAMAGE:", self.player.damaged)
-	print(
-	"PLAYER HAS SENSOR:",
-	self.player.sensor ~= nil
-	)
-
-print(
-"PLAYER RAY COUNT:",
-self.player.sensor and self.player.sensor.ray_count or -1
-)
-
-print(
-"PLAYER READINGS:",
-self.player.sensor and self.player.sensor.readings ~= nil
-)	
-print("=== SENSOR READINGS ===")
-
-for i = 1, self.player.sensor.ray_count do
-
-	local reading =
-	self.player.sensor.readings[i]
-
-	if reading then
-
-		print(
-		"PLAYER SENSOR",
-		i,
-		"DETECTED",
-		"X:",
-		reading.x,
-		"Y:",
-		reading.y,
-		"OFFSET:",
-		reading.offset
-	)
-
-else
-
-	print(
-	"PLAYER SENSOR",
-	i,
-	"NO DETECTION"
-)
-
 end
-end
-
---========== end of test print out ===============================	
-end
-end
-
-
 
 
