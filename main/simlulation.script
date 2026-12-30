@@ -1,6 +1,7 @@
 local Road = require "scripts.road"
 local Car = require "scripts.car"
 local Sensor = require "scripts.sensors"
+local Controls = require "scripts.controls"
 
 local PLAYER_VISUAL_URL = "/car#car"
 local TRAFFIC_FACTORY_URL = "/traffic#factory"
@@ -62,7 +63,11 @@ end
 
 function init(self)
 
-math.randomseed(os.time())
+	math.randomseed(os.time())
+
+	msg.post(".", "acquire_input_focus")
+
+	print("SIMULATION INPUT FOCUS ACQUIRED")
 
 -- Create logical road
 self.road = Road.new(
@@ -180,11 +185,7 @@ visual_url
 end
 
 
---------------------------------------------------
--- 2. Force player movement for testing
---------------------------------------------------
 
-self.player.controls.forward = true
 
 
 --------------------------------------------------
@@ -269,6 +270,55 @@ print("================================")
 
 end
 
+
+
+
 end
 
+--------------------------------------------------
+-- Handle keyboard input
+--------------------------------------------------
+
+function on_input(self, action_id, action)
+
+	-- Ignore unnamed input events
+	if action_id == nil then
+		return
+	end
+
+	-- Only accept keyboard input in KEYS mode
+	if self.player.controls.type ~= "KEYS" then
+		return
+	end
+
+	if action.pressed then
+
+		Controls.apply_input(
+		self.player.controls,
+		action_id,
+		action
+	)
+
+	print("KEY PRESSED:", action_id)
+
+elseif action.released then
+
+	Controls.release_input(
+	self.player.controls,
+	action_id
+)
+
+print("KEY RELEASED:", action_id)
+
+end
+
+print(
+"PLAYER CONTROLS:",
+"F:", self.player.controls.forward,
+"L:", self.player.controls.left,
+"R:", self.player.controls.right,
+"B:", self.player.controls.reverse
+)
+
+end
 
