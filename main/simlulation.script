@@ -141,14 +141,6 @@ self.player,
 PLAYER_VISUAL_URL
 )
 
-self.player.damaged = true
-
-timer.delay(2, false, function()
-
-	self.player.damaged = false
-
-	print("PLAYER DAMAGE RESET")
-end)
 
 
 

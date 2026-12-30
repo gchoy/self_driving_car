@@ -56,6 +56,15 @@ function M.new(x, y, width, height, control_type, max_speed)
             control_type == "AI"
     end
 
+    --------------------------------------------------
+    -- Initialize collision geometry
+    --------------------------------------------------
+
+    car.polygon = M.create_polygon(car)
+    
+
+        
+
     return car
 end
 

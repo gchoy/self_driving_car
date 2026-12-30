@@ -1,5 +1,44 @@
 local MSG_SYNC_STATE = hash("sync_state")
 
+--------------------------------------------------
+-- Update damage appearance
+--------------------------------------------------
+
+
+
+
+
+local function update_damage_visual(self)
+
+	if self.damaged then
+
+		go.set(
+		"#sprite",
+		"tint",
+		vmath.vector4(0.6, 0.6, 0.6, 1)
+	)
+
+	else
+
+	go.set(
+	"#sprite",
+	"tint",
+	self.normal_tint
+	)
+
+	end
+
+end
+
+
+
+
+
+
+
+
+
+
 
 function init(self)
 
@@ -48,6 +87,22 @@ if self.damaged ~= message.damaged then
 	self.damaged = message.damaged
 
 	update_damage_visual(self)
+
+	local p = go.get_position()
+
+	print("=== TRAFFIC VISUAL DIAGNOSTIC ===")
+
+	print("VISUAL ID:", go.get_id())
+
+	print("RECEIVED X:", message.x)
+	print("RECEIVED Y:", message.y)
+
+	print("VISUAL X:", p.x)
+	print("VISUAL Y:", p.y)
+	print("VISUAL Z:", p.z)
+
+	print("SPRITE TINT:",
+	go.get("#sprite", "tint"))
 
 	print(
 	"TRAFFIC DAMAGE VISUAL:",
